@@ -13,6 +13,23 @@ const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const ENABLED = Boolean(URL && ANON);
 
 const PROTECTED = ["/dashboard"];
+const AUTH_TIMEOUT_MS = 3000;
+
+// Resolves to null (= treated as signed-out) on timeout or error, so public
+// pages keep working and /dashboard fails closed to /login.
+async function getUserWithTimeout(
+  supabase: ReturnType<typeof createServerClient>,
+): Promise<unknown | null> {
+  const timeout = new Promise<null>((resolve) =>
+    setTimeout(() => resolve(null), AUTH_TIMEOUT_MS),
+  );
+  try {
+    const result = await Promise.race([supabase.auth.getUser(), timeout]);
+    return result?.data.user ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export async function middleware(request: NextRequest) {
   if (!ENABLED) return NextResponse.next();
@@ -34,10 +51,10 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Refreshes the session if expired and revalidates the cookie.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refreshes the session if expired and revalidates the cookie. Bounded: if
+  // Supabase is paused/unreachable, auth-js retries with backoff and would hang
+  // until Vercel's MIDDLEWARE_INVOCATION_TIMEOUT (504) takes the whole site down.
+  const user = await getUserWithTimeout(supabase);
 
   const path = request.nextUrl.pathname;
   const isProtected = PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
