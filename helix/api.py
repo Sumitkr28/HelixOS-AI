@@ -207,7 +207,9 @@ def resume_cycle(
 
 # --- Background autonomous cycle (cron) --------------------------------
 
-@app.post("/api/cron/cycle")
+# GET as well as POST: Vercel Cron only ever issues GET, so a POST-only route 405s
+# every scheduled run (which is how the free Supabase project got auto-paused).
+@app.api_route("/api/cron/cycle", methods=["GET", "POST"])
 def cron_cycle(authorization: str | None = Header(default=None)) -> dict:
     """Step every eligible workspace forward one autonomous cycle.
 

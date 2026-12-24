@@ -11,6 +11,7 @@
     { "source": "/api/(.*)", "destination": "/api/index" }
   ],
   "crons": [
-    { "path": "/api/cron/cycle", "schedule": "0 9 * * *" }
+    { "path": "/api/cron/cycle", "schedule": "0 9 * * *" },
+    { "path": "/api/keepalive", "schedule": "30 3 * * *" }
   ]
 }
