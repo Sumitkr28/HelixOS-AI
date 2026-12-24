@@ -14,7 +14,9 @@ httpx==0.28.1
 # With GOOGLE_API_KEY set, the LangGraph graph runs all 8 agents on Gemini with
 # real tool-calling, RAG (Gemini embeddings) and memory. Without it, the backend
 # stays in demo mode and these are unused.
-google-genai==1.9.0
+# >=: 1.9.0 drops thought_signature from tool-call turns -> every live agent 400s and
+# silently falls back to the scripted cycle. llm.py pins api_version=v1beta.
+google-genai==3.12.0
 langgraph==0.2.62
 langchain-core==0.3.29
 

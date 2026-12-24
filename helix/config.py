@@ -58,12 +58,13 @@ class Settings(BaseSettings):
     # so cycles keep running. The fallback key uses `gemini_model_fallback`
     # (a lighter/cheaper model — e.g. a flash-lite tier).
     google_api_key_2: str | None = None
-    gemini_model_pro: str = "gemini-2.5-pro"
-    gemini_model_flash: str = "gemini-2.5-flash"
-    # Model used by the second (fallback) key. Defaults to Gemini 3.1 Flash-Lite
+    # Free-tier model for every agent tier (gemini-2.5-pro now 404s for newer keys).
+    gemini_model_pro: str = "gemini-3.5-flash-lite"
+    gemini_model_flash: str = "gemini-3.5-flash-lite"
+    # Model used by the second (fallback) key. Defaults to Gemini 3.5 Flash-Lite
     # (a free tier). Override via GEMINI_MODEL_FALLBACK if you use a different id.
-    gemini_model_fallback: str = "gemini-3.1-flash-lite"
-    gemini_embed_model: str = "text-embedding-004"
+    gemini_model_fallback: str = "gemini-3.5-flash-lite"
+    gemini_embed_model: str = "gemini-embedding-001"  # text-embedding-004 is retired
 
     # --- Chroma Cloud (RAG vector store) ---
     chroma_api_key: str | None = None

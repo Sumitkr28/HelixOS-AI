@@ -145,6 +145,7 @@ class GeminiLLM:
 
     def __init__(self, keys: list[str], embed_model: str, fallback_model: str | None = None) -> None:
         from google import genai  # imported lazily so demo mode needs no install
+        from google.genai import types as genai_types
         self._genai = genai
         self._embed_model = embed_model
         if not keys:
@@ -154,7 +155,19 @@ class GeminiLLM:
             # The primary key uses the requested model; spare keys serve the
             # lighter fallback model.
             override = None if i == 0 else fallback_model
-            self._slots.append(_KeySlot(client=genai.Client(api_key=key), model_override=override))
+            # v1beta: where current/preview models live (newer SDKs default to v1,
+            # which 404s on them) and where thought_signature round-tripping works.
+            client = genai.Client(
+                api_key=key,
+                # attempts=1: the SDK otherwise retries 429/503 with long backoff, which
+                # on the free tier stretches one cycle past Vercel's 300s limit and hides
+                # the 429 from our own key-failover / scripted-fallback logic.
+                http_options=genai_types.HttpOptions(
+                    api_version="v1beta",
+                    retry_options=genai_types.HttpRetryOptions(attempts=1),
+                ),
+            )
+            self._slots.append(_KeySlot(client=client, model_override=override))
         # Back-compat: some call sites / tests reference `_client` directly.
         self._client = self._slots[0].client
 
