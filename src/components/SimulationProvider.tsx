@@ -22,6 +22,8 @@ export interface Sim extends DashCtx {
   navParams: Record<string, unknown>;
   setScreen: (s: Screen, params?: Record<string, unknown>) => void;
   runCycle: () => Promise<void>;
+  /** Last cycle failure, shown next to the Run button; cleared on the next run. */
+  cycleError: string | null;
   loadScenario: (id: string, customSeed?: ScenarioSeed, name?: string) => Promise<void>;
 }
 
@@ -48,6 +50,7 @@ export function SimulationProvider({
   const [activeEdge, setActiveEdge] = useState<string[] | null>(null);
   const [activeNodes, setActiveNodes] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
+  const [cycleError, setCycleError] = useState<string | null>(null);
   const [bumped, setBumped] = useState(NO_BUMP);
 
   const [activeScreen, setActiveScreen] = useState<Screen>("command");
@@ -62,6 +65,7 @@ export function SimulationProvider({
   async function runCycle() {
     if (isRunning) return;
     setIsRunning(true);
+    setCycleError(null);
     setLiveLog([]);
     const beforeState = state;
     try {
@@ -83,6 +87,10 @@ export function SimulationProvider({
       await sleep(1300);
       setBumped(NO_BUMP);
       try { setApprovals(await api.approvals()); } catch { /* keep */ }
+    } catch (e) {
+      setActiveEdge(null);
+      setActiveNodes([]);
+      setCycleError(e instanceof Error ? e.message : "Cycle failed");
     } finally {
       setIsRunning(false);
     }
@@ -188,7 +196,7 @@ export function SimulationProvider({
     bumped, statuses: {}, orgLayout: "tree",
     nav: (s, params) => setScreen(s as Screen, params),
     resolveApproval,
-    agents, activeScreen, navParams, setScreen, runCycle, loadScenario,
+    agents, activeScreen, navParams, setScreen, runCycle, cycleError, loadScenario,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

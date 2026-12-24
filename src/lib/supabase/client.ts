@@ -13,6 +13,8 @@ const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 /** True when Supabase auth/persistence is configured for the frontend. */
 export const supabaseEnabled = Boolean(URL && ANON);
 
+const TOKEN_TIMEOUT_MS = 5000;
+
 let _client: SupabaseClient | null = null;
 
 /** Memoized browser client, or null in demo mode. */
@@ -28,6 +30,8 @@ export function getBrowserSupabase(): SupabaseClient | null {
 export async function getAccessToken(): Promise<string | null> {
   const supabase = getBrowserSupabase();
   if (!supabase) return null;
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
+  // Bounded: a paused/unreachable Supabase must not hang every API call.
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), TOKEN_TIMEOUT_MS));
+  const result = await Promise.race([supabase.auth.getSession(), timeout]);
+  return result?.data.session?.access_token ?? null;
 }

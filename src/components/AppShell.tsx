@@ -160,6 +160,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="mono" style={{ fontSize: 12.5, color: "var(--text-3)" }}>
                   Cycle <span style={{ color: "var(--text)", fontWeight: 600 }}>{String(sim.cycle).padStart(2, "0")}</span>
                 </div>
+                {sim.isRunning && (
+                  <div style={{ fontSize: 12, color: "var(--text-3)", maxWidth: 220 }}>
+                    Agents are working — live cycles can take 1–2 min.
+                  </div>
+                )}
+                {sim.cycleError && !sim.isRunning && (
+                  <div role="alert" title={sim.cycleError} style={{ fontSize: 12, color: "var(--danger, #c0392b)", maxWidth: 260 }}>
+                    Cycle failed: {sim.cycleError.slice(0, 120)}
+                  </div>
+                )}
                 <Button variant="primary" icon={sim.isRunning ? "pause" : "play"} onClick={sim.runCycle} disabled={sim.isRunning}>
                   {sim.isRunning ? "Running cycle…" : "Run cycle"}
                 </Button>
